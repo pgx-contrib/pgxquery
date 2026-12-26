@@ -10,7 +10,7 @@ import (
 	"github.com/pgx-contrib/pgxquery"
 )
 
-func ExampleQueryRewriter() {
+func ExampleNew() {
 	type User struct {
 		ID   int    `db:"id"`
 		Name string `db:"name"`
@@ -37,12 +37,15 @@ func ExampleQueryRewriter() {
 		  WHERE tenant_id = $1
 		    /* AND query.where */
 		  ORDER BY id
-		    /* , query.order_by */`,
-		&pgxquery.QueryRewriter{
-			Where:   "role = $1",
-			OrderBy: "name asc",
-			Args:    []any{"admin"},
-		},
+		    /* , query.order_by */
+		  /* LIMIT query.limit */
+		  /* OFFSET query.offset */`,
+		pgxquery.New(
+			pgxquery.WithWhere("role = $1", "admin"),
+			pgxquery.WithOrderBy("name asc"),
+			pgxquery.WithLimit(25),
+			pgxquery.WithOffset(0),
+		),
 		42,
 	)
 	if err != nil {

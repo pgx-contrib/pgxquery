@@ -2,6 +2,7 @@ package pgxquery
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"regexp"
 	"strconv"
@@ -40,6 +41,48 @@ type QueryRewriter struct {
 	// Args holds the values referenced by $N placeholders in Where and
 	// OrderBy, in positional order. They are appended to the base args.
 	Args []any
+
+	config *config
+}
+
+// New constructs a [QueryRewriter] configured by opts. Nil options are
+// ignored. When both [WithWhere] and [WithOrderBy] provide local args,
+// placeholders in the ORDER BY fragment are automatically shifted past
+// the WHERE args.
+func New(opts ...Option) *QueryRewriter {
+	cfg := newConfig(opts...)
+
+	var allArgs []any
+	where := cfg.where
+	if len(cfg.whereArgs) > 0 {
+		allArgs = append(allArgs, cfg.whereArgs...)
+	}
+
+	orderBy := cfg.orderBy
+	if len(cfg.orderByArgs) > 0 {
+		if len(allArgs) > 0 {
+			orderBy = shiftPlaceholders(orderBy, len(allArgs))
+		}
+		allArgs = append(allArgs, cfg.orderByArgs...)
+	}
+
+	if len(cfg.args) > 0 {
+		allArgs = append(allArgs, cfg.args...)
+	}
+
+	return &QueryRewriter{
+		Where:   where,
+		OrderBy: orderBy,
+		Args:    allArgs,
+		config:  cfg,
+	}
+}
+
+func (x *QueryRewriter) cfg() *config {
+	if x.config != nil {
+		return x.config
+	}
+	return &config{}
 }
 
 // RewriteQuery implements [pgx.QueryRewriter]. For every sentinel of
@@ -51,6 +94,11 @@ type QueryRewriter struct {
 // is empty, the sentinel is dropped entirely. Args is appended to a
 // copy of the positional args so the caller's slice is not mutated.
 //
+// Recognised sentinel names are "where", "order_by", "limit", and
+// "offset". Unknown sentinel names are dropped unless
+// [WithStrictSentinels](true) is configured, in which case RewriteQuery
+// returns an error.
+//
 // $N placeholders in Where and OrderBy are rewritten to absolute
 // numbering by adding len(args) to N, so fragments can be authored with
 // local $1, $2, ... numbering independent of the base query's args.
@@ -59,7 +107,26 @@ func (x *QueryRewriter) RewriteQuery(_ context.Context, _ *pgx.Conn, sql string,
 		return sql, args, nil
 	}
 
+	cfg := x.cfg()
 	offset := len(args)
+
+	outArgs := args
+	cloned := false
+	ensureCloned := func() {
+		if !cloned {
+			outArgs = make([]any, len(args), len(args)+len(x.Args)+2)
+			copy(outArgs, args)
+			cloned = true
+		}
+	}
+	if len(x.Args) > 0 {
+		ensureCloned()
+		outArgs = append(outArgs, x.Args...)
+	}
+
+	var limitPlaceholder, offsetPlaceholder string
+	var rewriteErr error
+
 	sql = replaceSentinels(sql, func(comment string) (string, bool) {
 		m := sentinelRe.FindStringSubmatch(comment)
 		if m == nil {
@@ -67,24 +134,47 @@ func (x *QueryRewriter) RewriteQuery(_ context.Context, _ *pgx.Conn, sql string,
 		}
 		prefix, name, suffix := m[1], m[2], m[3]
 
-		var value string
 		switch name {
 		case "where":
-			value = x.Where
+			if x.Where == "" {
+				return "", true
+			}
+			return prefix + shiftPlaceholders(x.Where, offset) + suffix, true
 		case "order_by":
-			value = x.OrderBy
-		}
-		if value == "" {
+			if x.OrderBy == "" {
+				return "", true
+			}
+			return prefix + shiftPlaceholders(x.OrderBy, offset) + suffix, true
+		case "limit":
+			if cfg.limit == nil {
+				return "", true
+			}
+			if limitPlaceholder == "" {
+				ensureCloned()
+				outArgs = append(outArgs, *cfg.limit)
+				limitPlaceholder = "$" + strconv.Itoa(len(outArgs))
+			}
+			return prefix + limitPlaceholder + suffix, true
+		case "offset":
+			if cfg.offset == nil {
+				return "", true
+			}
+			if offsetPlaceholder == "" {
+				ensureCloned()
+				outArgs = append(outArgs, *cfg.offset)
+				offsetPlaceholder = "$" + strconv.Itoa(len(outArgs))
+			}
+			return prefix + offsetPlaceholder + suffix, true
+		default:
+			if cfg.strictSentinels && rewriteErr == nil {
+				rewriteErr = fmt.Errorf("pgxquery: unknown sentinel %q", name)
+			}
 			return "", true
 		}
-		return prefix + shiftPlaceholders(value, offset) + suffix, true
 	})
 
-	outArgs := args
-	if len(x.Args) > 0 {
-		outArgs = make([]any, len(args)+len(x.Args))
-		copy(outArgs, args)
-		copy(outArgs[len(args):], x.Args)
+	if rewriteErr != nil {
+		return "", nil, rewriteErr
 	}
 	return sql, outArgs, nil
 }

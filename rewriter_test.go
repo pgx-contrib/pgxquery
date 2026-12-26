@@ -7,7 +7,6 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	. "github.com/pgx-contrib/pgxquery/fake"
 )
 
 var _ = Describe("QueryRewriter", func() {
@@ -23,7 +22,7 @@ var _ = Describe("QueryRewriter", func() {
 
 	Describe("RewriteQuery", func() {
 		It("substitutes where and order_by sentinels", func(ctx SpecContext) {
-			fq := NewFakeQuery("001.sql", "007", "Google", 0, 10)
+			fq := newFixtureQuery("001.sql", "007", "Google", 0, 10)
 			sql, args, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 			Expect(err).NotTo(HaveOccurred())
@@ -42,7 +41,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("drops the where sentinel and keeps order_by", func(ctx SpecContext) {
-				fq := NewFakeQuery("001.sql", "007", "Google", 0, 10)
+				fq := newFixtureQuery("001.sql", "007", "Google", 0, 10)
 				sql, args, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -59,7 +58,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("drops the order_by sentinel and keeps where", func(ctx SpecContext) {
-				fq := NewFakeQuery("001.sql", "007", "Google", 0, 10)
+				fq := newFixtureQuery("001.sql", "007", "Google", 0, 10)
 				sql, args, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -77,7 +76,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("drops both sentinels but still appends Args", func(ctx SpecContext) {
-				fq := NewFakeQuery("001.sql", "007", "Google", 0, 10)
+				fq := newFixtureQuery("001.sql", "007", "Google", 0, 10)
 				sql, args, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -88,7 +87,7 @@ var _ = Describe("QueryRewriter", func() {
 
 		When("the sentinel uses OR as the connective", func() {
 			It("preserves OR as the prefix around the substituted value", func(ctx SpecContext) {
-				fq := NewFakeQuery("002.sql")
+				fq := newFixtureQuery("002.sql")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -99,7 +98,7 @@ var _ = Describe("QueryRewriter", func() {
 
 		When("the sentinel has no prefix or suffix", func() {
 			It("substitutes the value alone", func(ctx SpecContext) {
-				fq := NewFakeQuery("003.sql")
+				fq := newFixtureQuery("003.sql")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -114,7 +113,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("preserves the trailing comma as the suffix", func(ctx SpecContext) {
-				fq := NewFakeQuery("004.sql")
+				fq := newFixtureQuery("004.sql")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -127,7 +126,7 @@ var _ = Describe("QueryRewriter", func() {
 				})
 
 				It("drops the sentinel leaving the static list intact", func(ctx SpecContext) {
-					fq := NewFakeQuery("004.sql")
+					fq := newFixtureQuery("004.sql")
 					sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 					Expect(err).NotTo(HaveOccurred())
@@ -140,7 +139,7 @@ var _ = Describe("QueryRewriter", func() {
 
 		When("the SQL contains multiple sentinels of the same kind", func() {
 			It("substitutes each occurrence independently", func(ctx SpecContext) {
-				fq := NewFakeQuery("005.sql")
+				fq := newFixtureQuery("005.sql")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -158,7 +157,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("shifts placeholders past base args and appends Args", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, args, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -176,7 +175,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("only shifts active placeholders, leaving quoted bodies untouched", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -197,7 +196,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("shifts every placeholder by len(base args)", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -214,7 +213,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("shifts the placeholder past the base args", func(ctx SpecContext) {
-				fq := NewFakeQuery("001.sql", "007", "Google", 0, 10)
+				fq := newFixtureQuery("001.sql", "007", "Google", 0, 10)
 				sql, args, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -232,7 +231,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("leaves the identifier body untouched and shifts the active placeholder", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -249,7 +248,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("only shifts placeholders outside comments", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -270,7 +269,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("treats '' as an escape, leaves the lone $ alone, and shifts active placeholders", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -289,7 +288,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("leaves $$...$$ bodies untouched and shifts active placeholders", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -307,7 +306,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("shifts placeholders before the open quote and leaves the rest opaque", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -325,7 +324,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("shifts placeholders before the opener and leaves the rest opaque", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -343,7 +342,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("passes lone $ through and treats an unclosed tag opener as literal", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -362,7 +361,7 @@ var _ = Describe("QueryRewriter", func() {
 			})
 
 			It("treats \"\" as an escape and leaves the unterminated identifier opaque", func(ctx SpecContext) {
-				fq := NewFakeQuery("006.sql", "acme")
+				fq := newFixtureQuery("006.sql", "acme")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -391,7 +390,7 @@ var _ = Describe("QueryRewriter", func() {
 
 		When("a non-matching comment is present alongside a sentinel", func() {
 			It("leaves the regular comment untouched", func(ctx SpecContext) {
-				fq := NewFakeQuery("007.sql")
+				fq := newFixtureQuery("007.sql")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -402,7 +401,7 @@ var _ = Describe("QueryRewriter", func() {
 
 		When("an unknown sentinel name is used", func() {
 			It("drops the sentinel entirely", func(ctx SpecContext) {
-				fq := NewFakeQuery("008.sql")
+				fq := newFixtureQuery("008.sql")
 				sql, _, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -413,7 +412,7 @@ var _ = Describe("QueryRewriter", func() {
 
 		When("the SQL has no sentinels but Args is set", func() {
 			It("appends Args to the positional args", func(ctx SpecContext) {
-				fq := NewFakeQuery("009.sql", 1)
+				fq := newFixtureQuery("009.sql", 1)
 				sql, args, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
@@ -424,11 +423,11 @@ var _ = Describe("QueryRewriter", func() {
 
 		When("using the 001.sql fixture with both sentinels and extra args", func() {
 			It("produces the expected fully rewritten SQL", func(ctx SpecContext) {
-				fq := NewFakeQuery("001.sql", "007", "Google", 0, 10)
+				fq := newFixtureQuery("001.sql", "007", "Google", 0, 10)
 				sql, args, err := query.RewriteQuery(ctx, nil, fq.SQL, fq.Arguments)
 
 				Expect(err).NotTo(HaveOccurred())
-				Expect(sql).To(Equal(NewFakeQuery("001.expected.sql").SQL))
+				Expect(sql).To(Equal(newFixtureQuery("001.expected.sql").SQL))
 				Expect(args).To(Equal([]any{"007", "Google", 0, 10, 100, 200}))
 			})
 		})
@@ -490,6 +489,74 @@ var _ = Describe("QueryRewriter", func() {
 				Expect(sql).To(ContainSubstring("a = $0 AND b = $99999999999999999999999 AND c = $2"))
 				Expect(args).To(Equal([]any{"base", "ok"}))
 			})
+		})
+	})
+
+	Describe("New and Options", func() {
+		It("builds a rewriter with WithWhere, WithOrderBy, WithLimit, WithOffset, and ignores nil options", func(ctx SpecContext) {
+			rw := pgxquery.New(
+				nil,
+				pgxquery.WithWhere("role = $1 AND score > $2", "admin", 90),
+				pgxquery.WithOrderBy("CASE WHEN dept = $1 THEN 0 ELSE 1 END", "eng"),
+				pgxquery.WithLimit(25),
+				pgxquery.WithOffset(50),
+				nil,
+			)
+
+			inSQL := `SELECT id FROM users
+				WHERE tenant_id = $1
+				/* AND query.where */
+				ORDER BY id
+				/* , query.order_by */
+				/* LIMIT query.limit */
+				/* OFFSET query.offset */`
+
+			sql, args, err := rw.RewriteQuery(ctx, nil, inSQL, []any{42})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(sql).To(ContainSubstring("AND role = $2 AND score > $3"))
+			Expect(sql).To(ContainSubstring(", CASE WHEN dept = $4 THEN 0 ELSE 1 END"))
+			Expect(sql).To(ContainSubstring("LIMIT $5"))
+			Expect(sql).To(ContainSubstring("OFFSET $6"))
+			Expect(args).To(Equal([]any{42, "admin", 90, "eng", 25, 50}))
+		})
+
+		It("drops limit and offset sentinels when unset and does not bind unused limit/offset args", func(ctx SpecContext) {
+			rw := pgxquery.New(pgxquery.WithLimit(10), pgxquery.WithOffset(5))
+			sql, args, err := rw.RewriteQuery(ctx, nil, "SELECT id FROM users WHERE tenant_id = $1", []any{42})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(sql).To(Equal("SELECT id FROM users WHERE tenant_id = $1"))
+			Expect(args).To(Equal([]any{42}))
+
+			empty := pgxquery.New()
+			sql, args, err = empty.RewriteQuery(ctx, nil, "SELECT id FROM users /* LIMIT query.limit */ /* OFFSET query.offset */", nil)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(sql).To(Equal("SELECT id FROM users  "))
+			Expect(args).To(BeNil())
+		})
+
+		It("reuses the same bound placeholder when query.limit or query.offset appears multiple times", func(ctx SpecContext) {
+			rw := pgxquery.New(pgxquery.WithLimit(10), pgxquery.WithOffset(20))
+			sql, args, err := rw.RewriteQuery(ctx, nil,
+				"SELECT 1 /* LIMIT query.limit */ /* OFFSET query.offset */ UNION ALL SELECT 2 /* LIMIT query.limit */ /* OFFSET query.offset */",
+				nil,
+			)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(sql).To(Equal("SELECT 1 LIMIT $1 OFFSET $2 UNION ALL SELECT 2 LIMIT $1 OFFSET $2"))
+			Expect(args).To(Equal([]any{10, 20}))
+		})
+
+		It("supports WithArgs", func(ctx SpecContext) {
+			rw := pgxquery.New(pgxquery.WithWhere("role = $1"), pgxquery.WithArgs("admin"))
+			sql, args, err := rw.RewriteQuery(ctx, nil, "SELECT id FROM users WHERE tenant_id = $1 /* AND query.where */", []any{42})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(sql).To(ContainSubstring("AND role = $2"))
+			Expect(args).To(Equal([]any{42, "admin"}))
+		})
+
+		It("returns an error on unknown sentinels when WithStrictSentinels(true) is set", func(ctx SpecContext) {
+			rw := pgxquery.New(pgxquery.WithStrictSentinels(true))
+			_, _, err := rw.RewriteQuery(ctx, nil, "SELECT id FROM users WHERE 1=1 /* AND query.unknown */", nil)
+			Expect(err).To(MatchError(`pgxquery: unknown sentinel "unknown"`))
 		})
 	})
 })
