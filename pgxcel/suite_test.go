@@ -1,4 +1,4 @@
-package cel
+package pgxcel
 
 import (
 	"testing"
@@ -8,9 +8,9 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-func TestCEL(t *testing.T) {
+func TestPgxCEL(t *testing.T) {
 	RegisterFailHandler(Fail)
-	RunSpecs(t, "CEL Suite")
+	RunSpecs(t, "PgxCEL Suite")
 }
 
 func mustCompile(src string, opts ...cel.EnvOption) *cel.Ast {

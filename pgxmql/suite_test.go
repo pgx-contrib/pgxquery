@@ -1,4 +1,4 @@
-package mql_test
+package pgxmql_test
 
 import (
 	"embed"
@@ -24,7 +24,7 @@ func newFixtureQuery(name string, args ...any) *pgx.QueuedQuery {
 	}
 }
 
-func TestMQL(t *testing.T) {
+func TestPgxMQL(t *testing.T) {
 	RegisterFailHandler(Fail)
-	RunSpecs(t, "MQL Suite")
+	RunSpecs(t, "PgxMQL Suite")
 }

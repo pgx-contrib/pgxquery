@@ -1,4 +1,4 @@
-package mql_test
+package pgxmql_test
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/pgx-contrib/pgxquery/mql"
+	"github.com/pgx-contrib/pgxquery/pgxmql"
 )
 
 func ExampleNewQueryRewriter() {
@@ -31,9 +31,9 @@ func ExampleNewQueryRewriter() {
 	}
 	defer pool.Close()
 
-	rw, err := mql.NewQueryRewriter(
+	rw, err := pgxmql.NewQueryRewriter(
 		"role = 'admin'",
-		mql.WithModel(User{}),
+		pgxmql.WithModel(User{}),
 	)
 	if err != nil {
 		panic(err)

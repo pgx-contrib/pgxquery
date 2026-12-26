@@ -1,4 +1,4 @@
-package cel
+package pgxcel
 
 import (
 	"math"
@@ -50,7 +50,7 @@ var _ = Describe("Where", func() {
 			cel.Variable("id", cel.IntType),
 			cel.Variable("other", cel.IntType))
 		_, _, err := Where(ast, WithColumns(map[string]string{"id": "id"}))
-		Expect(err).To(MatchError(`cel: unknown field "other"`))
+		Expect(err).To(MatchError(`pgxcel: unknown field "other"`))
 	})
 
 	It("combines AND with parentheses per branch", func() {
@@ -222,7 +222,7 @@ var _ = Describe("Where", func() {
 	It("rejects a non-bool expression", func() {
 		ast := mustCompile(`name`, cel.Variable("name", cel.StringType))
 		_, _, err := Where(ast, WithColumns(map[string]string{"name": "name"}))
-		Expect(err).To(MatchError("cel: expression must evaluate to bool, got string"))
+		Expect(err).To(MatchError("pgxcel: expression must evaluate to bool, got string"))
 	})
 
 	It("rejects a mixed-type `in` list", func() {

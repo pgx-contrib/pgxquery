@@ -1,4 +1,4 @@
-package mql
+package pgxmql
 
 import (
 	"fmt"
@@ -20,7 +20,7 @@ func In[T any](column string, values ...string) *WhereClause {
 	if !validColumnRe.MatchString(column) {
 		return &WhereClause{
 			Model: model,
-			err:   fmt.Errorf("mql: invalid column name %q", column),
+			err:   fmt.Errorf("pgxmql: invalid column name %q", column),
 		}
 	}
 	if len(values) == 0 {

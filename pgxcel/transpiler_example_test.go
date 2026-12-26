@@ -1,4 +1,4 @@
-package cel_test
+package pgxcel_test
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 
 	"cel.dev/cel-go/cel"
 	"github.com/jackc/pgx/v5/pgxpool"
-	pgxcel "github.com/pgx-contrib/pgxquery/cel"
+	"github.com/pgx-contrib/pgxquery/pgxcel"
 )
 
 func ExampleWhere() {
