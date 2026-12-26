@@ -16,7 +16,7 @@ import (
 // substituted fragment. Non-matching comments are left alone.
 var sentinelRe = regexp.MustCompile(`/\*\s*([^*]*?)\bquery\.(\w+)\b([^*]*?)\s*\*/`)
 
-var _ pgx.QueryRewriter = &QueryRewriter{}
+var _ pgx.QueryRewriter = (*QueryRewriter)(nil)
 
 // QueryRewriter wraps a base list-query params value with AIP additions for
 // filter / order / extra positional arguments. It implements
