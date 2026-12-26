@@ -1,6 +1,6 @@
-// Package cel converts checked CEL expressions into PostgreSQL WHERE
+// Package pgxcel converts checked CEL expressions into PostgreSQL WHERE
 // fragments with positional bind placeholders.
-package cel
+package pgxcel
 
 import (
 	"fmt"
@@ -83,19 +83,19 @@ func Where(ast *cel.Ast, opts ...Option) (string, []any, error) {
 	}
 	checked, err := cel.AstToCheckedExpr(ast)
 	if err != nil {
-		return "", nil, fmt.Errorf("cel: %w", err)
+		return "", nil, fmt.Errorf("pgxcel: %w", err)
 	}
 	if out := ast.OutputType(); !isBoolType(out) {
-		return "", nil, fmt.Errorf("cel: expression must evaluate to bool, got %s", out)
+		return "", nil, fmt.Errorf("pgxcel: expression must evaluate to bool, got %s", out)
 	}
 	cfg := newConfig(opts...)
 	if cfg.paramOffset < 1 {
-		return "", nil, fmt.Errorf("cel: param offset must be at least 1, got %d", cfg.paramOffset)
+		return "", nil, fmt.Errorf("pgxcel: param offset must be at least 1, got %d", cfg.paramOffset)
 	}
 	t := &transpiler{config: cfg, types: checked.GetTypeMap()}
 	sql, err := t.transpile(checked.GetExpr())
 	if err != nil {
-		return "", nil, fmt.Errorf("cel: %w", err)
+		return "", nil, fmt.Errorf("pgxcel: %w", err)
 	}
 	return sql, t.args, nil
 }

@@ -1,4 +1,4 @@
-// Package mql converts HashiCorp MQL filter expressions into parameterized
+// Package pgxmql converts HashiCorp MQL filter expressions into parameterized
 // PostgreSQL WHERE fragments and [pgx.QueryRewriter] adapters backed by
 // [github.com/pgx-contrib/pgxquery].
 //
@@ -6,7 +6,7 @@
 // arguments, [NewQueryRewriter] to obtain a [pgxquery.QueryRewriter], or
 // [NewWhereClause] / [In] to compose expressions with [WhereClause.And] and
 // [WhereClause.Or].
-package mql
+package pgxmql
 
 import (
 	"context"
@@ -33,7 +33,7 @@ var _ pgx.QueryRewriter = (*WhereClause)(nil)
 func Where(condition string, opts ...Option) (string, []any, error) {
 	cfg := newConfig(opts...)
 	if cfg.paramOffset < 1 {
-		return "", nil, fmt.Errorf("mql: param offset must be at least 1, got %d", cfg.paramOffset)
+		return "", nil, fmt.Errorf("pgxmql: param offset must be at least 1, got %d", cfg.paramOffset)
 	}
 	if strings.TrimSpace(condition) == "" {
 		return "", nil, nil
@@ -46,7 +46,7 @@ func Where(condition string, opts ...Option) (string, []any, error) {
 
 	clause, err := mql.Parse(condition, model, mqlOpts...)
 	if err != nil {
-		return "", nil, fmt.Errorf("mql: %w", err)
+		return "", nil, fmt.Errorf("pgxmql: %w", err)
 	}
 
 	sql := clause.Condition
@@ -114,7 +114,7 @@ func (x *WhereClause) RewriteQuery(ctx context.Context, conn *pgx.Conn, query st
 
 func buildMQLModelAndOptions(cfg *config) (any, []mql.Option, error) {
 	if cfg.model == nil && len(cfg.columns) == 0 {
-		return nil, nil, fmt.Errorf("mql: model or columns must be provided")
+		return nil, nil, fmt.Errorf("pgxmql: model or columns must be provided")
 	}
 
 	table := make(map[string]string)

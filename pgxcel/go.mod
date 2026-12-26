@@ -1,4 +1,4 @@
-module github.com/pgx-contrib/pgxquery/cel
+module github.com/pgx-contrib/pgxquery/pgxcel
 
 go 1.26.7
 
@@ -7,7 +7,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/onsi/ginkgo/v2 v2.38.0
 	github.com/onsi/gomega v1.46.0
-	github.com/pgx-contrib/pgxquery v0.0.0-20261226075144-198ff10f8825
+	github.com/pgx-contrib/pgxquery v0.0.0-20261226080615-584183e2e82f
 	google.golang.org/genproto/googleapis/api v0.0.0-20260420184626-e10c466a9529
 )
 

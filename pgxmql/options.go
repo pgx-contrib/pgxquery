@@ -1,4 +1,4 @@
-package mql
+package pgxmql
 
 import "maps"
 

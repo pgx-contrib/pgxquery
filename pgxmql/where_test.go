@@ -1,10 +1,10 @@
-package mql_test
+package pgxmql_test
 
 import (
 	"errors"
 
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/pgx-contrib/pgxquery/mql"
+	"github.com/pgx-contrib/pgxquery/pgxmql"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -20,10 +20,10 @@ var _ = Describe("Where and WhereClause", func() {
 
 	Describe("Where", func() {
 		It("transpiles an MQL expression with WithModel", func() {
-			sql, args, err := mql.Where(
+			sql, args, err := pgxmql.Where(
 				"role = 'root' and company_json % 'TSLA'",
 				nil,
-				mql.WithModel(User{}),
+				pgxmql.WithModel(User{}),
 			)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(sql).To(ContainSubstring("role_db=$1"))
@@ -32,17 +32,17 @@ var _ = Describe("Where and WhereClause", func() {
 		})
 
 		It("returns empty for empty or whitespace condition", func() {
-			sql, args, err := mql.Where("   ", mql.WithModel(User{}))
+			sql, args, err := pgxmql.Where("   ", pgxmql.WithModel(User{}))
 			Expect(err).NotTo(HaveOccurred())
 			Expect(sql).To(BeEmpty())
 			Expect(args).To(BeNil())
 		})
 
 		It("supports WithParamOffset", func() {
-			sql, args, err := mql.Where(
+			sql, args, err := pgxmql.Where(
 				"role = 'root' and company_json = 'ACME'",
-				mql.WithModel(User{}),
-				mql.WithParamOffset(5),
+				pgxmql.WithModel(User{}),
+				pgxmql.WithParamOffset(5),
 			)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(sql).To(ContainSubstring("role_db=$5"))
@@ -51,14 +51,14 @@ var _ = Describe("Where and WhereClause", func() {
 		})
 
 		It("rejects WithParamOffset below 1", func() {
-			_, _, err := mql.Where("role = 'root'", mql.WithModel(User{}), mql.WithParamOffset(0))
+			_, _, err := pgxmql.Where("role = 'root'", pgxmql.WithModel(User{}), pgxmql.WithParamOffset(0))
 			Expect(err).To(MatchError(ContainSubstring("param offset must be at least 1")))
 		})
 
 		It("supports WithColumns without a model", func() {
-			sql, args, err := mql.Where(
+			sql, args, err := pgxmql.Where(
 				"role = 'admin' and company = 'ACME'",
-				mql.WithColumns(map[string]string{
+				pgxmql.WithColumns(map[string]string{
 					"role":    "u.role_col",
 					"company": "u.company_col",
 				}),
@@ -70,10 +70,10 @@ var _ = Describe("Where and WhereClause", func() {
 		})
 
 		It("overrides struct db tags when WithColumns is combined with WithModel", func() {
-			sql, args, err := mql.Where(
+			sql, args, err := pgxmql.Where(
 				"role = 'admin'",
-				mql.WithModel(User{}),
-				mql.WithColumns(map[string]string{"role": "users.role_override"}),
+				pgxmql.WithModel(User{}),
+				pgxmql.WithColumns(map[string]string{"role": "users.role_override"}),
 			)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(sql).To(ContainSubstring("users.role_override=$1"))
@@ -81,12 +81,12 @@ var _ = Describe("Where and WhereClause", func() {
 		})
 
 		It("returns an error when neither model nor columns is provided", func() {
-			_, _, err := mql.Where("role = 'admin'")
+			_, _, err := pgxmql.Where("role = 'admin'")
 			Expect(err).To(MatchError(ContainSubstring("model or columns must be provided")))
 		})
 
 		It("wraps mql.Parse errors with %w rather than faking PgError", func() {
-			_, _, err := mql.Where("unknown_col = 'x'", mql.WithModel(User{}))
+			_, _, err := pgxmql.Where("unknown_col = 'x'", pgxmql.WithModel(User{}))
 			Expect(err).To(HaveOccurred())
 			Expect(errors.Unwrap(err)).NotTo(BeNil())
 			var pgErr *pgconn.PgError
@@ -101,21 +101,21 @@ var _ = Describe("Where and WhereClause", func() {
 				internal string
 			}
 
-			sql, args, err := mql.Where("company_json = 'ACME'", mql.WithModel(&TaggedUser{}))
+			sql, args, err := pgxmql.Where("company_json = 'ACME'", pgxmql.WithModel(&TaggedUser{}))
 			Expect(err).NotTo(HaveOccurred())
 			Expect(sql).To(ContainSubstring("company_db=$1"))
 			Expect(args).To(Equal([]any{"ACME"}))
 
-			_, _, err = mql.Where("password = 'secret'", mql.WithModel(&TaggedUser{}))
+			_, _, err = pgxmql.Where("password = 'secret'", pgxmql.WithModel(&TaggedUser{}))
 			Expect(err).To(HaveOccurred())
 		})
 	})
 
 	Describe("NewQueryRewriter", func() {
 		It("returns a pgxquery.QueryRewriter that substitutes query.where sentinels", func(ctx SpecContext) {
-			rw, err := mql.NewQueryRewriter(
+			rw, err := pgxmql.NewQueryRewriter(
 				"role = 'root' and company_json % 'TSLA'",
-				mql.WithModel(User{}),
+				pgxmql.WithModel(User{}),
 			)
 			Expect(err).NotTo(HaveOccurred())
 
@@ -130,12 +130,12 @@ var _ = Describe("Where and WhereClause", func() {
 	})
 
 	Describe("WhereClause.RewriteQuery", func() {
-		var clause *mql.WhereClause
+		var clause *pgxmql.WhereClause
 
 		BeforeEach(func() {
-			clause = mql.NewWhereClause(
+			clause = pgxmql.NewWhereClause(
 				"role = 'root' and company_json % 'TSLA'",
-				mql.WithModel(&User{}),
+				pgxmql.WithModel(&User{}),
 			)
 		})
 
@@ -165,7 +165,7 @@ var _ = Describe("Where and WhereClause", func() {
 
 		When("the receiver is nil", func() {
 			It("returns the original query and args without panicking", func(ctx SpecContext) {
-				var nilClause *mql.WhereClause
+				var nilClause *pgxmql.WhereClause
 				baseArgs := []any{"a"}
 				rawQuery := "SELECT * FROM users WHERE tenant_id = $1 /* AND query.where */"
 

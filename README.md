@@ -19,32 +19,32 @@ splice them in — preserving your chosen connective or separator verbatim.
 go get github.com/pgx-contrib/pgxquery
 
 # Optional filter submodules
-go get github.com/pgx-contrib/pgxquery/mql
-go get github.com/pgx-contrib/pgxquery/cel
+go get github.com/pgx-contrib/pgxquery/pgxmql
+go get github.com/pgx-contrib/pgxquery/pgxcel
 ```
 
 ## Submodules
 
-- [`github.com/pgx-contrib/pgxquery/mql`](mql/) — converts [HashiCorp MQL](https://github.com/hashicorp/mql) filter expressions into parameterized PostgreSQL `WHERE` fragments and `pgxquery.QueryRewriter` adapters.
-- [`github.com/pgx-contrib/pgxquery/cel`](cel/) — converts checked [CEL](https://github.com/google/cel-go) ASTs (including AIP-160 filters) into parameterized PostgreSQL `WHERE` fragments and `pgxquery.QueryRewriter` adapters.
+- [`github.com/pgx-contrib/pgxquery/pgxmql`](pgxmql/) — converts [HashiCorp MQL](https://github.com/hashicorp/mql) filter expressions into parameterized PostgreSQL `WHERE` fragments and `pgxquery.QueryRewriter` adapters.
+- [`github.com/pgx-contrib/pgxquery/pgxcel`](pgxcel/) — converts checked [CEL](https://github.com/google/cel-go) ASTs (including AIP-160 filters) into parameterized PostgreSQL `WHERE` fragments and `pgxquery.QueryRewriter` adapters.
 
-### MQL filter example (`pgxquery/mql`)
+### MQL filter example (`pgxquery/pgxmql`)
 
 ```go
-import "github.com/pgx-contrib/pgxquery/mql"
+import "github.com/pgx-contrib/pgxquery/pgxmql"
 
-rw, err := mql.NewQueryRewriter(
+rw, err := pgxmql.NewQueryRewriter(
     "role = 'admin'",
-    mql.WithModel(User{}),
+    pgxmql.WithModel(User{}),
 )
 ```
 
-### CEL filter example (`pgxquery/cel`)
+### CEL filter example (`pgxquery/pgxcel`)
 
 ```go
 import (
     "cel.dev/cel-go/cel"
-    pgxcel "github.com/pgx-contrib/pgxquery/cel"
+    "github.com/pgx-contrib/pgxquery/pgxcel"
 )
 
 rw, err := pgxcel.NewQueryRewriter(
