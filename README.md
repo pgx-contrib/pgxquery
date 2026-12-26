@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/pgx-contrib/pgxquery?include_prereleases)](https://github.com/pgx-contrib/pgxquery/releases)
 [![Go Reference](https://pkg.go.dev/badge/github.com/pgx-contrib/pgxquery.svg)](https://pkg.go.dev/github.com/pgx-contrib/pgxquery)
 [![License](https://img.shields.io/github/license/pgx-contrib/pgxquery)](LICENSE)
-[![Go](https://img.shields.io/badge/Go-1.25-00ADD8?logo=go&logoColor=white)](https://go.dev)
+[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](https://go.dev)
 [![pgx](https://img.shields.io/badge/pgx-v5-blue)](https://github.com/jackc/pgx)
 
 A [pgx](https://github.com/jackc/pgx) `QueryRewriter` adapter that substitutes
@@ -40,25 +40,30 @@ rows, err := pool.Query(ctx,
       WHERE tenant_id = $1
         /* AND query.where */
       ORDER BY id
-        /* , query.order_by */`,
-    &pgxquery.QueryRewriter{
-        Where:   "role = 'admin'",
-        OrderBy: "name asc",
-        Args:    []any{42},
-    },
+        /* , query.order_by */
+      /* LIMIT query.limit */
+      /* OFFSET query.offset */`,
+    pgxquery.New(
+        pgxquery.WithWhere("role = $1", "admin"),
+        pgxquery.WithOrderBy("name asc"),
+        pgxquery.WithLimit(25),
+        pgxquery.WithOffset(0),
+    ),
+    42,
 )
 ```
 
-Recognised sentinel names are `where` and `order_by`. `Args` are appended to
-the positional parameters passed to `pool.Query` — so the `$1` above is filled
-from `Args[0]`. When `Where` or `OrderBy` is empty, its sentinel is stripped
-entirely, leaving the surrounding SQL valid.
+Recognised sentinel names are `where`, `order_by`, `limit`, and `offset`.
+When a value is empty or unset, its sentinel is stripped entirely, leaving
+the surrounding SQL valid. Pass `pgxquery.WithStrictSentinels(true)` to return
+an error instead of dropping unknown `query.<name>` sentinels.
 
 `$N` placeholders inside `Where` and `OrderBy` use **local numbering**: `$1`
-refers to `Args[0]`, `$2` to `Args[1]`, and so on. The rewriter shifts them
-by the count of base args so they hit the right slots in the final flat
-parameter list. Placeholders inside string literals, quoted identifiers,
-dollar-quoted bodies and SQL comments are left untouched.
+refers to the first fragment arg, `$2` to the second, and so on. `New`
+automatically shifts `OrderBy` placeholders past `Where` args, and
+`RewriteQuery` shifts them past the base query's positional args (`42` above).
+Placeholders and sentinel-like text inside string literals, quoted identifiers,
+dollar-quoted bodies, and SQL comments are left untouched.
 
 ## Development
 
