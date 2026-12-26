@@ -432,5 +432,64 @@ var _ = Describe("QueryRewriter", func() {
 				Expect(args).To(Equal([]any{"007", "Google", 0, 10, 100, 200}))
 			})
 		})
+
+		When("the receiver is nil", func() {
+			It("returns the original SQL and args without panicking", func(ctx SpecContext) {
+				var nilRewriter *pgxquery.QueryRewriter
+				baseArgs := []any{"acme"}
+				inSQL := "SELECT * FROM users WHERE tenant_id = $1 /* AND query.where */"
+
+				sql, args, err := nilRewriter.RewriteQuery(ctx, nil, inSQL, baseArgs)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(sql).To(Equal(inSQL))
+				Expect(args).To(Equal(baseArgs))
+			})
+		})
+
+		When("sentinel-like text appears inside string literals, identifiers, dollar quotes, or line comments", func() {
+			It("leaves them untouched and only substitutes real block-comment sentinels", func(ctx SpecContext) {
+				inSQL := `SELECT '/* AND query.where */', "/* AND query.where */", $tag$/* AND query.where */$tag$
+					FROM users
+					-- /* AND query.where */
+					WHERE tenant_id = $1 /* AND query.where */`
+
+				sql, args, err := query.RewriteQuery(ctx, nil, inSQL, []any{"acme"})
+				Expect(err).NotTo(HaveOccurred())
+				Expect(sql).To(ContainSubstring(`'/* AND query.where */'`))
+				Expect(sql).To(ContainSubstring(`"/* AND query.where */"`))
+				Expect(sql).To(ContainSubstring(`$tag$/* AND query.where */$tag$`))
+				Expect(sql).To(ContainSubstring(`-- /* AND query.where */`))
+				Expect(sql).To(ContainSubstring(`WHERE tenant_id = $1 AND role = 'admin'`))
+				Expect(args).To(Equal([]any{"acme", 100, 200}))
+			})
+		})
+
+		When("the caller's args slice has spare capacity", func() {
+			It("does not mutate the caller's backing array", func(ctx SpecContext) {
+				backing := []any{"base", "sentinel", "untouched"}
+				baseArgs := backing[:1]
+
+				_, outArgs, err := query.RewriteQuery(ctx, nil, "SELECT * FROM t WHERE id = $1 /* AND query.where */", baseArgs)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(outArgs).To(Equal([]any{"base", 100, 200}))
+				Expect(backing).To(Equal([]any{"base", "sentinel", "untouched"}))
+			})
+		})
+
+		When("Where contains an overflowing or zero placeholder", func() {
+			BeforeEach(func() {
+				query = &pgxquery.QueryRewriter{
+					Where: "a = $0 AND b = $99999999999999999999999 AND c = $1",
+					Args:  []any{"ok"},
+				}
+			})
+
+			It("leaves invalid placeholders untouched and shifts valid ones", func(ctx SpecContext) {
+				sql, args, err := query.RewriteQuery(ctx, nil, "SELECT * FROM t WHERE x = $1 /* AND query.where */", []any{"base"})
+				Expect(err).NotTo(HaveOccurred())
+				Expect(sql).To(ContainSubstring("a = $0 AND b = $99999999999999999999999 AND c = $2"))
+				Expect(args).To(Equal([]any{"base", "ok"}))
+			})
+		})
 	})
 })

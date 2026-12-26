@@ -39,10 +39,11 @@ func ExampleQueryRewriter() {
 		  ORDER BY id
 		    /* , query.order_by */`,
 		&pgxquery.QueryRewriter{
-			Where:   "role = 'admin'",
+			Where:   "role = $1",
 			OrderBy: "name asc",
-			Args:    []any{42},
+			Args:    []any{"admin"},
 		},
+		42,
 	)
 	if err != nil {
 		panic(err)

@@ -11,10 +11,13 @@
 // Recognised names are "where" and "order_by", mapped to
 // [QueryRewriter.Where] and [QueryRewriter.OrderBy] respectively.
 // [QueryRewriter.Args] is appended to the positional arguments passed
-// to pgx; any $N placeholders inside Where or OrderBy must use
-// absolute numbering starting after the base positional args.
+// to pgx; any $N placeholders inside Where or OrderBy use local
+// numbering ($1 refers to Args[0], $2 to Args[1], ...) and are shifted
+// by the count of base positional args.
 //
-// Non-matching SQL comments are left untouched.
+// Non-matching SQL comments and sentinel-like text inside string
+// literals, quoted identifiers, dollar-quoted bodies, or line comments
+// are left untouched.
 //
 // Example:
 //
@@ -25,10 +28,11 @@
 //	       ORDER BY id
 //	         /* , query.order_by */`,
 //	    &pgxquery.QueryRewriter{
-//	        Where:   "role = 'admin'",
+//	        Where:   "role = $1",
 //	        OrderBy: "name asc",
-//	        Args:    []any{42},
+//	        Args:    []any{"admin"},
 //	    },
+//	    42,
 //	)
 //
 // [pgx.QueryRewriter]: https://pkg.go.dev/github.com/jackc/pgx/v5#QueryRewriter
