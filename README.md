@@ -17,6 +17,43 @@ splice them in — preserving your chosen connective or separator verbatim.
 
 ```bash
 go get github.com/pgx-contrib/pgxquery
+
+# Optional filter submodules
+go get github.com/pgx-contrib/pgxquery/mql
+go get github.com/pgx-contrib/pgxquery/cel
+```
+
+## Submodules
+
+- [`github.com/pgx-contrib/pgxquery/mql`](mql/) — converts [HashiCorp MQL](https://github.com/hashicorp/mql) filter expressions into parameterized PostgreSQL `WHERE` fragments and `pgxquery.QueryRewriter` adapters.
+- [`github.com/pgx-contrib/pgxquery/cel`](cel/) — converts checked [CEL](https://github.com/google/cel-go) ASTs (including AIP-160 filters) into parameterized PostgreSQL `WHERE` fragments and `pgxquery.QueryRewriter` adapters.
+
+### MQL filter example (`pgxquery/mql`)
+
+```go
+import "github.com/pgx-contrib/pgxquery/mql"
+
+rw, err := mql.NewQueryRewriter(
+    "role = 'admin'",
+    mql.WithModel(User{}),
+)
+```
+
+### CEL filter example (`pgxquery/cel`)
+
+```go
+import (
+    "cel.dev/cel-go/cel"
+    pgxcel "github.com/pgx-contrib/pgxquery/cel"
+)
+
+rw, err := pgxcel.NewQueryRewriter(
+    ast,
+    pgxcel.WithColumns(map[string]string{
+        "name": "users.name",
+        "age":  "users.age",
+    }),
+)
 ```
 
 ## Usage
