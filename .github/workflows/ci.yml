@@ -33,12 +33,19 @@ jobs:
 
 
       - name: Run Vet
-        run: nix develop --command go vet ./...
+        run: |
+          nix develop --command go vet ./...
+          nix develop --command sh -c 'cd mql && go vet ./...'
+          nix develop --command sh -c 'cd cel && go vet ./...'
 
       - name: Run Tests
         run: |
-          nix develop --command go tool ginkgo run -r --race \
-            -coverprofile=coverage.out -covermode=atomic ./...
+          nix develop --command go tool ginkgo run --race \
+            -coverprofile=coverage.out -covermode=atomic .
+          nix develop --command sh -c 'cd mql && go tool ginkgo run -r --race \
+            --output-dir=.. -coverprofile=coverage-mql.out -covermode=atomic ./...'
+          nix develop --command sh -c 'cd cel && go tool ginkgo run -r --race \
+            --output-dir=.. -coverprofile=coverage-cel.out -covermode=atomic ./...'
 
       - name: Run Octocov
         uses: k1LoW/octocov-action@v1
