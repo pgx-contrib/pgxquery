@@ -8,10 +8,12 @@
 [![pgx](https://img.shields.io/badge/pgx-v5-blue)](https://github.com/jackc/pgx)
 
 A [pgx](https://github.com/jackc/pgx) `QueryRewriter` adapter that substitutes
-sentinel comments in your SQL with dynamic `WHERE` and `ORDER BY` fragments at
-query time. Write your SQL with `/* AND query.where */` and `/* , query.order_by */`
-markers, set the `Where` / `OrderBy` strings on a `QueryRewriter`, and let it
-splice them in — preserving your chosen connective or separator verbatim.
+sentinel comments in your SQL with dynamic `WHERE`, `ORDER BY`, `LIMIT`, and
+`OFFSET` fragments at query time. Write your SQL with `/* AND query.where */`,
+`/* , query.order_by */`, `/* LIMIT query.limit */`, and
+`/* OFFSET query.offset */` markers, construct a `QueryRewriter` with `New`
+(or set the `Where` / `OrderBy` / `Args` fields directly), and let it splice
+them in — preserving your chosen connective or separator verbatim.
 
 ## Installation
 
@@ -42,10 +44,7 @@ rw, err := pgxmql.NewQueryRewriter(
 ### CEL filter example (`pgxquery/pgxcel`)
 
 ```go
-import (
-    "cel.dev/cel-go/cel"
-    "github.com/pgx-contrib/pgxquery/pgxcel"
-)
+import "github.com/pgx-contrib/pgxquery/pgxcel"
 
 rw, err := pgxcel.NewQueryRewriter(
     ast,
@@ -65,12 +64,6 @@ The prefix and suffix (whitespace, connectives like `AND`/`OR`, separators like
 whole sentinel is dropped.
 
 ```go
-type User struct {
-    ID   int    `db:"id"`
-    Name string `db:"name"`
-    Role string `db:"role"`
-}
-
 rows, err := pool.Query(ctx,
     `SELECT id, name, role
        FROM users
@@ -92,8 +85,10 @@ rows, err := pool.Query(ctx,
 
 Recognised sentinel names are `where`, `order_by`, `limit`, and `offset`.
 When a value is empty or unset, its sentinel is stripped entirely, leaving
-the surrounding SQL valid. Pass `pgxquery.WithStrictSentinels(true)` to return
-an error instead of dropping unknown `query.<name>` sentinels.
+the surrounding SQL valid. Pass `pgxquery.WithArgs(args...)` to append extra
+positional arguments to `QueryRewriter.Args`, and
+`pgxquery.WithStrictSentinels(true)` to return an error instead of dropping
+unknown `query.<name>` sentinels.
 
 `$N` placeholders inside `Where` and `OrderBy` use **local numbering**: `$1`
 refers to the first fragment arg, `$2` to the second, and so on. `New`
@@ -123,13 +118,19 @@ go tool ginkgo run -r
 ### Run tests
 
 ```bash
-# Unit tests only (no database required)
-go tool ginkgo run -r
+# Run tests across root module and submodules (go tool ginkgo -r does not cross module boundaries)
+go tool ginkgo run --race .
+(cd pgxmql && go tool ginkgo run -r --race ./...)
+(cd pgxcel && go tool ginkgo run -r --race ./...)
 
-# With integration tests
+# To enable Postgres integration tests in the pgxcel submodule:
 export PGX_DATABASE_URL="postgres://localhost/pgxquery?sslmode=disable"
-go tool ginkgo run -r
+(cd pgxcel && go tool ginkgo run -r --race ./...)
 ```
+
+Root `pgxquery` has no integration tests gated on `PGX_DATABASE_URL` (only
+`rewriter_example_test.go` reads it, and it has no `// Output:` comment so it
+is compiled but not executed).
 
 ## License
 
